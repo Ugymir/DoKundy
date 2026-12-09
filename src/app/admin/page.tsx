@@ -3,19 +3,22 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { formatCzk } from "@/config/poukaz";
 import { isAdmin } from "@/lib/poukaz/auth";
-import { expiresAt, listOrders, orderState, stateCounts, type OrderState } from "@/lib/poukaz/db";
+import { expiresAt, listOrders, listUsedVouchers, orderState, stateCounts, type OrderState, type OrderWithVouchers, type UsedVoucher } from "@/lib/poukaz/db";
 import { formatDate, formatDateTime } from "@/lib/poukaz/email";
 import { cfEnv } from "@/lib/poukaz/env";
-import { CodeLookup, DeleteExpiredButton, LoginForm, LogoutButton, OrderActions } from "./AdminClient";
+import { CodeLookup, DeleteExpiredButton, LoginForm, LogoutButton, OrderActions, VoucherUnuseButton } from "./AdminClient";
 
 export const metadata: Metadata = {
   title: "Admin – poukazy",
   robots: { index: false, follow: false },
 };
 
-const TABS: { state: OrderState; label: string }[] = [
+/** Záložky: tři stavy objednávek + „Uplatněné“ = jednotlivé poukazy naskenované u vstupu. */
+type Tab = OrderState | "used";
+const TABS: { state: Tab; label: string }[] = [
   { state: "pending", label: "Čeká na platbu" },
   { state: "paid", label: "Zaplaceno" },
+  { state: "used", label: "Uplatněné" },
   { state: "expired", label: "Propadlé" },
 ];
 
@@ -31,12 +34,17 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   }
 
   const sp = await searchParams;
-  const stav = (Array.isArray(sp.stav) ? sp.stav[0] : sp.stav) as OrderState | undefined;
-  const state: OrderState = TABS.some((t) => t.state === stav) ? stav! : "pending";
+  const stav = (Array.isArray(sp.stav) ? sp.stav[0] : sp.stav) as Tab | undefined;
+  const state: Tab = TABS.some((t) => t.state === stav) ? stav! : "pending";
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 60) || undefined;
 
   const env = await cfEnv();
-  const [counts, orders] = await Promise.all([stateCounts(env.DB), listOrders(env.DB, state, q)]);
+  const [counts, orders, used] = await Promise.all([
+    stateCounts(env.DB),
+    state === "used" ? Promise.resolve([] as OrderWithVouchers[]) : listOrders(env.DB, state, q),
+    state === "used" ? listUsedVouchers(env.DB, q) : Promise.resolve([] as UsedVoucher[]),
+  ]);
+  const tabCount = (t: Tab) => (t === "used" ? counts.usedVouchers : counts[t]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-24 pb-20 sm:px-6 lg:pt-28">
@@ -51,7 +59,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           ["Prodané poukazy", String(counts.soldVouchers)],
           ["Utrženo", formatCzk(counts.revenue)],
           ["Čeká na platbu", String(counts.pending)],
-          ["Použité u vstupu", String(counts.usedVouchers)],
+          ["Uplatněné", `${counts.usedVouchers} / ${counts.soldVouchers}`],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-line bg-surface p-4">
             <dt className="text-sm text-muted">{k}</dt>
@@ -85,7 +93,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               }`}
             >
               {t.label}
-              <span className="rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums">{counts[t.state]}</span>
+              <span className="rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums">{tabCount(t.state)}</span>
             </Link>
           );
         })}
@@ -116,8 +124,40 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         {state === "expired" && counts.expired > 0 ? <DeleteExpiredButton count={counts.expired} /> : null}
       </div>
 
+      {state === "used" ? (
+        used.length === 0 ? (
+          <p className="mt-10 text-center text-muted">{q ? "Nic nenalezeno." : "Zatím žádný uplatněný poukaz."}</p>
+        ) : (
+          <ul className="mt-6 space-y-3">
+            {used.map((v) => (
+              <li key={v.id} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                  <div>
+                    <p className="text-lg font-semibold">{v.recipient_name}</p>
+                    {v.dedication ? <p className="text-sm text-muted">„{v.dedication}“</p> : null}
+                  </div>
+                  <div className="sm:text-right">
+                    <Link href={`/admin/poukaz/${v.code}`} className="font-mono text-lg font-bold tracking-wider hover:text-primary">
+                      {v.code}
+                    </Link>
+                    <p className="text-sm font-medium text-route-zadar">Uplatněno {v.used_at ? formatDateTime(v.used_at) : ""}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-3 text-sm">
+                  <p className="text-muted">
+                    Objednávka <span className="font-mono text-ink">{v.vs}</span> · {v.buyer_name}
+                    {v.quantity > 1 ? ` · ${v.quantity} poukazy` : ""}
+                  </p>
+                  <VoucherUnuseButton code={v.code} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+
       {/* objednávky */}
-      {orders.length === 0 ? (
+      {state === "used" ? null : orders.length === 0 ? (
         <p className="mt-10 text-center text-muted">{q ? "Nic nenalezeno." : "Žádné objednávky v tomhle stavu."}</p>
       ) : (
         <ul className="mt-6 space-y-4">
@@ -135,6 +175,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <p className="text-sm text-muted">
                       {o.quantity} × poukaz · {formatDateTime(o.created_at)}
                     </p>
+                    {st === "paid" ? <UsedBadge used={o.vouchers.filter((v) => v.used_at).length} total={o.vouchers.length} /> : null}
                   </div>
                 </div>
 
@@ -155,7 +196,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                         {st === "paid" ? (
                           <Link href={`/admin/poukaz/${v.code}`} className="font-mono text-xs text-muted hover:text-ink">
                             {v.code}
-                            {v.used_at ? <span className="ml-1.5 rounded bg-route-zadar/20 px-1.5 py-0.5 font-sans text-route-zadar">použitý</span> : null}
+                            {v.used_at ? <span className="ml-1.5 rounded bg-route-zadar/20 px-1.5 py-0.5 font-sans text-route-zadar">uplatněný</span> : null}
                           </Link>
                         ) : null}
                       </li>
@@ -193,5 +234,20 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** „Uplatněno 1 / 3“ u zaplacené objednávky. */
+function UsedBadge({ used, total }: { used: number; total: number }) {
+  const all = used === total;
+  return (
+    <p
+      className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold tabular-nums ${
+        used === 0 ? "bg-raised text-muted" : all ? "bg-route-zadar/20 text-route-zadar" : "bg-accent/15 text-accent"
+      }`}
+    >
+      Uplatněno {used} / {total}
+      <span className="sr-only">{all ? " – všechny poukazy z objednávky jsou uplatněné" : ""}</span>
+    </p>
   );
 }

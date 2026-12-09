@@ -321,3 +321,60 @@ export function VoucherUseToggle({ code, used }: { code: string; used: boolean }
     </div>
   );
 }
+
+/** V záložce Uplatněné: vrátí poukaz jako neuplatněný (např. omylem naskenovaný). Dvoukrokové potvrzení. */
+export function VoucherUnuseButton({ code }: { code: string }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [, startTransition] = useTransition();
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    const res = await post(`/api/admin/poukazy/${encodeURIComponent(code)}`, { action: "unuse" }).catch(() => ({
+      ok: false,
+      data: { error: "Server neodpovídá." },
+    }));
+    setBusy(false);
+    if (!res.ok) {
+      setError(String(res.data.error ?? "Nepovedlo se uložit."));
+      return;
+    }
+    setConfirming(false);
+    startTransition(() => router.refresh());
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {confirming ? (
+        <>
+          <span className="text-sm">Vrátit {code} mezi neuplatněné?</span>
+          <button
+            type="button"
+            onClick={run}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 font-semibold text-accent-ink disabled:cursor-wait disabled:opacity-60"
+          >
+            {busy ? "Ukládám…" : "Ano, vrátit"}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="inline-flex min-h-11 items-center px-3 text-muted hover:text-ink">
+            Zrušit
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium hover:bg-raised"
+        >
+          Vrátit jako neuplatněný
+        </button>
+      )}
+      {error ? (
+        <p role="alert" className="w-full text-sm font-semibold text-route-zadar">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

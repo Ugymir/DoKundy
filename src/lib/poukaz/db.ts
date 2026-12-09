@@ -152,7 +152,7 @@ export async function stateCounts(db: D1Database): Promise<Record<OrderState, nu
          SUM(status = 'pending' AND created_at < ?1) AS expired,
          COALESCE(SUM(CASE WHEN status = 'paid' THEN quantity END), 0) AS soldVouchers,
          COALESCE(SUM(CASE WHEN status = 'paid' THEN amount_czk END), 0) AS revenue,
-         (SELECT COUNT(*) FROM vouchers WHERE used_at IS NOT NULL) AS usedVouchers
+         (SELECT COUNT(*) FROM vouchers v JOIN orders o ON o.id = v.order_id WHERE v.used_at IS NOT NULL AND o.status = 'paid') AS usedVouchers
        FROM orders`,
     )
     .bind(cutoff)
@@ -218,6 +218,27 @@ export async function getVoucherByCode(db: D1Database, code: string): Promise<Vo
     )
     .bind(code)
     .first<VoucherWithOrder>();
+}
+
+export type UsedVoucher = VoucherRow & { vs: string; buyer_name: string; buyer_email: string; quantity: number };
+
+/** Uplatněné (u vstupu naskenované) poukazy zaplacených objednávek, nejnovější nahoře. */
+export async function listUsedVouchers(db: D1Database, search?: string): Promise<UsedVoucher[]> {
+  let where = "v.used_at IS NOT NULL AND o.status = 'paid'";
+  const binds: unknown[] = [];
+  if (search) {
+    where += " AND (o.vs LIKE ?1 OR o.buyer_name LIKE ?1 OR o.buyer_email LIKE ?1 OR v.recipient_name LIKE ?1 OR v.code LIKE ?1)";
+    binds.push(`%${search}%`);
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT v.*, o.vs, o.buyer_name, o.buyer_email, o.quantity
+       FROM vouchers v JOIN orders o ON o.id = v.order_id
+       WHERE ${where} ORDER BY v.used_at DESC LIMIT 500`,
+    )
+    .bind(...binds)
+    .all<UsedVoucher>();
+  return results;
 }
 
 /** Atomicky: povede se jen jednou, a jen u zaplaceného poukazu. */
