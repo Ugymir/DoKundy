@@ -5,7 +5,7 @@ import GiftVoucherCta from "@/components/GiftVoucherCta";
 export const metadata: Metadata = {
   title: "Přednášky",
   description:
-    "Termíny přednášek o našich cestách na kole napříč Evropou. Z Kundy jsme zpátky — data, místa i rezervace brzy doplníme.",
+    "Termíny přednášek o našich cestách na kole napříč Evropou – Zugspitze, Zadar, Benátky a Kunda. První přednáška 23. 1. 2027 v 18:00, KD Těmice.",
   alternates: { canonical: "/prednasky" },
 };
 

@@ -1,3 +1,4 @@
+import { VOUCHER_BACKGROUND } from "@/lib/poukaz/voucherAssets";
 import Image from "next/image";
 import { VOUCHER_VALIDITY_TEXT } from "@/config/poukaz";
 import { qrMatrix, qrSvgPath } from "@/lib/poukaz/qr";
@@ -29,12 +30,12 @@ export default function Voucher({ recipient, code, dedication, qrValue, sample, 
   const nameSize = nameFontSize(recipient);
   return (
     <div
-      className={`voucher relative w-full overflow-hidden rounded-[2.2cqw] shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] ring-1 ring-black/10 ${className}`}
+      className={`voucher relative w-full overflow-hidden rounded-[5.81cqw] shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] ring-1 ring-black/10 ${className}`}
       style={{ containerType: "inline-size", aspectRatio: `${VOUCHER_W} / ${VOUCHER_H}`, background: VOUCHER_COLORS.paper }}
     >
       <Image
-        src="/poukaz/podklad.jpg"
-        alt="Kreslená ilustrace: Lukáš a Pavel z Cyklohomeless s vánočními čepicemi, jeden ve svetru, druhý v cyklodresu s palcem nahoru. Nahoře svítí vánoční světýlka."
+        src={VOUCHER_BACKGROUND}
+        alt="Ilustrace: Lukáš a Pavel ve vánočních čepicích stojí s naloženými koly na zasněženém nábřeží, za řekou staré město s věžemi. Nahoře svítí vánoční světýlka."
         fill
         sizes={sizes}
         priority={priority}
@@ -98,7 +99,7 @@ export default function Voucher({ recipient, code, dedication, qrValue, sample, 
       {sample ? (
         <span
           className="absolute rounded-full bg-accent font-semibold uppercase text-accent-ink"
-          style={{ right: u(18), bottom: u(18), fontSize: u(14), letterSpacing: u(2), padding: `${u(6)} ${u(14)}` }}
+          style={{ right: u(46), top: u(198), fontSize: u(14), letterSpacing: u(2), padding: `${u(6)} ${u(14)}` }}
         >
           Ukázka
         </span>

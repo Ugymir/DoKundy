@@ -1,3 +1,4 @@
+import { VOUCHER_OG_IMAGE } from "@/lib/poukaz/voucherAssets";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -31,14 +32,14 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/poukaz/og.png",
+        url: VOUCHER_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: `Ukázka dárkového poukazu Cyklohomeless – vánoční akce za ${VOUCHER_PRICE_CZK} Kč`,
       },
     ],
   },
-  twitter: { card: "summary_large_image", title: `${title} · Cyklohomeless`, description, images: ["/poukaz/og.png"] },
+  twitter: { card: "summary_large_image", title: `${title} · Cyklohomeless`, description, images: [VOUCHER_OG_IMAGE] },
 };
 
 const steps = [

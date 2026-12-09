@@ -1,26 +1,12 @@
 import Link from "next/link";
-
-export type Talk = {
-  /** např. „12. 11. 2026“ */
-  datum: string;
-  /** např. „Kino Dukla, Jihlava“ */
-  misto: string;
-  /** URL rezervace; bez ní se zobrazí „již brzy“ */
-  odkaz?: string;
-};
-
-/**
- * Sem stačí přidávat řádky, tabulka se vykreslí sama, např.:
- * { datum: "12. 11. 2026", misto: "Kino Dukla, Jihlava", odkaz: "https://..." }
- */
-export const talks: Talk[] = [];
+import { talkDate, talkTime, talks } from "@/data/talks";
 
 export default function PrednaskyTable() {
   return (
     <div className="overflow-hidden rounded-xl border border-line/50">
       <table className="w-full text-left">
         <caption className="sr-only">
-          Termíny přednášek: datum, místo a odkaz na rezervaci
+          Termíny přednášek: datum a čas, místo a odkaz na podrobnosti
         </caption>
         <thead className="bg-raised/60">
           <tr className="font-display text-lg uppercase tracking-wide">
@@ -31,7 +17,7 @@ export default function PrednaskyTable() {
               Místo
             </th>
             <th scope="col" className="px-5 py-3.5 font-semibold">
-              Rezervace
+              Dodatečné info
             </th>
           </tr>
         </thead>
@@ -75,24 +61,25 @@ export default function PrednaskyTable() {
           ) : (
             talks.map((talk) => (
               <tr
-                key={`${talk.datum}-${talk.misto}`}
+                key={talk.slug}
                 className="border-t border-line/40 transition-colors duration-200 hover:bg-raised/40"
               >
-                <td className="px-5 py-4 font-medium whitespace-nowrap">{talk.datum}</td>
-                <td className="px-5 py-4">{talk.misto}</td>
+                <td className="px-5 py-4 font-medium whitespace-nowrap">
+                  {talkDate(talk)}
+                  <span className="block text-sm font-normal text-muted">{talkTime(talk)}</span>
+                </td>
                 <td className="px-5 py-4">
-                  {talk.odkaz ? (
-                    <a
-                      href={talk.odkaz}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      Rezervovat místo
-                    </a>
-                  ) : (
-                    <span className="text-muted">již brzy</span>
-                  )}
+                  {talk.misto}
+                </td>
+                <td className="px-5 py-4">
+                  <Link
+                    href={`/prednasky/${talk.slug}`}
+                    className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Více informací
+                    <span aria-hidden="true">&nbsp;→</span>
+                    <span className="sr-only"> o přednášce {talkDate(talk)} – {talk.misto}</span>
+                  </Link>
                 </td>
               </tr>
             ))

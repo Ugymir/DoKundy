@@ -16,12 +16,12 @@ Nezaplacené objednávky starší než 7 dní se v adminu ukazují jako **Propad
 | DB schéma | `migrations/0001_poukazy.sql` |
 | Logika (IBAN, SPAYD, QR, PDF, e-maily, DB) | `src/lib/poukaz/` |
 | Snackbar / blok pod přednáškami / poukaz | `src/components/PromoSnackbar.tsx`, `GiftVoucherCta.tsx`, `voucher/Voucher.tsx` |
-| Ilustrace a podklad poukazu | `scripts/generate-voucher-art.mjs`, `scripts/render-voucher-png.mjs` → `public/poukaz/` |
+| Grafika a podklad poukazu | `assets/poukaz/poster.webp` → `scripts/render-voucher-png.mjs` → `public/poukaz/` |
 
-### Výměna ilustrace
-Poukaz je bílý (tisk), vlevo kreslená ilustrace nás dvou s vánočními čepicemi. Nahraď `public/poukaz/ilustrace.svg` (poměr 500 : 740, světlé pozadí) a spusť `node scripts/render-voucher-png.mjs`. Ten přegeneruje `podklad.jpg` (web + PDF) a `og.png`. Výchozí kreslenou ilustraci znovu vygeneruje `npm run voucher:art`.
+### Grafika poukazu
+Grafika vychází z `assets/poukaz/poster.webp`, snímku celého poukazu s malovanou ilustrací. Skript `node scripts/render-voucher-png.mjs` (`npm run voucher:art`) z něj vyřízne poukaz, rohy nechá bílé a pravou textovou část vybílí. Výsledkem jsou soubory `public/poukaz/podklad-<otisk>.jpg` (web + PDF) a `og-<otisk>.png`. Jejich názvy zapíše skript do `src/lib/poukaz/voucherAssets.ts`. Otisk v názvu zajišťuje, že nová grafika má vždy novou adresu a Cloudflare ani prohlížeč neukážou starou verzi z cache (zmenšené obrázky se cachují 4 h). Jméno, věnování, kód a QR se pak kreslí živě přes podklad (`voucherLayout.ts`). Při novém posteru stačí ho nahradit a případně upravit `CROP` ve skriptu.
 
-Každý poukaz má vlastní věnování (`vouchers.dedication`, migrace 0002). Kontaktní e-mail a notifikace: `cyklohomeless@gmail.com` (`SELLER.email`, `ADMIN_NOTIFY_EMAIL`); odesílatel zůstává `poukazy@cyklohomeless.cz`, Gmail adresa jako odesílatel nejde.
+Každý poukaz má vlastní věnování (`vouchers.dedication`, migrace 0002). Kontaktní e-mail a notifikace: `cyklohomeless@gmail.com` (`SELLER.email`, `ADMIN_NOTIFY_EMAIL`). Odesílatel zůstává `poukazy@cyklohomeless.cz`, adresa z Gmailu jako odesílatel nejde.
 
 ## Spuštění (jednou)
 ```bash
@@ -37,3 +37,6 @@ Lokálně:
 - `npm run db:migrate:local` a pak `npm run preview`.
 - Hesla jsou v `.dev.vars` (není v gitu).
 - E-maily se lokálně neodesílají, wrangler je uloží do `.wrangler/tmp/email/` (cesty vypíše do konzole).
+
+## Přednášky
+Termíny jsou v `src/data/talks.ts`: tabulka na `/prednasky` a podstránka `/prednasky/<slug>` s plakátem. Plakáty patří do `public/plakaty/`.

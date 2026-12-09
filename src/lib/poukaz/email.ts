@@ -94,6 +94,18 @@ ${body}
 </html>`;
 }
 
+/** Odesílací adresa je no-reply – kontakt pro dotazy a žádosti o vrácení peněz. */
+function noReplyHtml(): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 18px;background:#f7f9fa;border:1px solid ${BRAND.line};border-radius:10px;">
+    <tr><td style="padding:14px 16px;font-size:14px;line-height:1.5;color:${BRAND.ink};">
+      <strong>Na tento e-mail prosím neodpovídejte</strong> – adresa ${esc(FROM_EMAIL)} slouží jen k odesílání.
+      S jakýmkoli dotazem nebo žádostí o vrácení peněz nám napište na
+      <a href="mailto:${esc(SELLER.email)}" style="color:${BRAND.link};font-weight:bold;">${esc(SELLER.email)}</a>.
+    </td></tr>
+  </table>`;
+}
+const NO_REPLY_TEXT = `Na tento e-mail prosím neodpovídejte – adresa ${FROM_EMAIL} slouží jen k odesílání. S jakýmkoli dotazem nebo žádostí o vrácení peněz nám napište na ${SELLER.email}.`;
+
 function h1(s: string) {
   return `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:${BRAND.ink};">${s}</h1>`;
 }
@@ -121,21 +133,20 @@ function paymentBox(o: OrderWithVouchers): string {
     `<tr><td style="padding:3px 12px 3px 0;color:${BRAND.muted};font-size:14px;white-space:nowrap;">${k}</td><td style="padding:3px 0;font-size:${big ? 20 : 15}px;font-weight:bold;">${v}</td></tr>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f9fa;border:1px solid ${BRAND.line};border-radius:10px;margin:0 0 18px;">
     <tr><td style="padding:18px;">
-      <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
-        <td width="170" valign="top" style="padding-right:16px;">
-          <img src="cid:qr-platba" width="160" height="160" alt="QR platba" style="display:block;width:160px;height:160px;border:0;">
-          <div style="font-size:12px;color:${BRAND.muted};padding-top:6px;text-align:center;">Naskenujte v bankovní aplikaci</div>
-        </td>
-        <td valign="top">
-          <table role="presentation" cellpadding="0" cellspacing="0">
-            ${row("Číslo účtu", accountDisplay())}
-            ${row("IBAN", formatIban(BANK_ACCOUNT.iban))}
-            ${row("Částka", formatCzk(o.amount_czk), true)}
-            ${row("Variabilní symbol", o.vs, true)}
-            ${row("Splatnost", formatDate(expiresAt(o)))}
-          </table>
-        </td>
-      </tr></table>
+      <!-- QR a údaje jako inline-block: na širokém displeji vedle sebe, na mobilu pod sebou -->
+      <div style="display:inline-block;vertical-align:top;width:170px;margin:0 16px 12px 0;">
+        <img src="cid:qr-platba" width="160" height="160" alt="QR platba" style="display:block;width:160px;height:160px;border:0;">
+        <div style="font-size:12px;color:${BRAND.muted};padding-top:6px;text-align:center;width:160px;">Naskenujte v bankovní aplikaci</div>
+      </div>
+      <div style="display:inline-block;vertical-align:top;max-width:330px;">
+        <table role="presentation" cellpadding="0" cellspacing="0">
+          ${row("Číslo účtu", accountDisplay())}
+          ${row("IBAN", formatIban(BANK_ACCOUNT.iban))}
+          ${row("Částka", formatCzk(o.amount_czk), true)}
+          ${row("Variabilní symbol", o.vs, true)}
+          ${row("Splatnost", formatDate(expiresAt(o)))}
+        </table>
+      </div>
     </td></tr>
   </table>`;
 }
@@ -163,7 +174,8 @@ export async function orderReceivedEmail(o: OrderWithVouchers) {
     ${p(`<strong>Poukaz vám pošleme do 24 hodin od přijetí platby, nepřijde tedy hned po zaplacení.</strong> Platby kontrolujeme ručně, takže prosíme o chvilku strpení.`)}
     ${p(`Nezaplacená objednávka po ${ORDER_EXPIRY_DAYS} dnech propadá – zaplaťte ji prosím do ${deadline}.`, `color:${BRAND.muted};font-size:14px;`)}
     ${button(payUrl, "Platební údaje na webu")}
-    ${p("Kdyby cokoli, stačí odpovědět na tento e-mail.<br>Lukáš a Pavel, Cyklohomeless")}`,
+    ${noReplyHtml()}
+    ${p("Lukáš a Pavel, Cyklohomeless")}`,
     `Zaplaťte ${formatCzk(o.amount_czk)} s VS ${o.vs}. Poukaz pošleme do 24 h od přijetí platby.`,
   );
   const text = [
@@ -182,6 +194,8 @@ export async function orderReceivedEmail(o: OrderWithVouchers) {
     "",
     "Poukaz vám pošleme do 24 hodin od přijetí platby, nepřijde tedy hned po zaplacení.",
     `Nezaplacená objednávka po ${ORDER_EXPIRY_DAYS} dnech propadá – zaplaťte ji prosím do ${deadline}.`,
+    "",
+    NO_REPLY_TEXT,
     "",
     "Lukáš a Pavel, Cyklohomeless",
     SITE_URL,
@@ -242,6 +256,7 @@ export function vouchersEmail(o: OrderWithVouchers, pdfs: { code: string; conten
       <li style="margin-bottom:6px;">U vstupu stačí ukázat poukaz – vytištěný nebo v mobilu. Naskenujeme QR kód a je to.</li>
     </ol>
     ${p(`Každý poukaz platí pro 1 osobu ${esc(VOUCHER_VALIDITY_TEXT)} a dá se použít jen jednou.`, `color:${BRAND.muted};font-size:14px;`)}
+    ${noReplyHtml()}
     ${p("Krásné Vánoce a ať se brzy vidíme!<br>Lukáš a Pavel, Cyklohomeless")}`,
     many ? "Vaše dárkové poukazy jsou v příloze." : "Váš dárkový poukaz je v příloze.",
   );
@@ -258,6 +273,9 @@ export function vouchersEmail(o: OrderWithVouchers, pdfs: { code: string; conten
     "",
     `Každý poukaz platí pro 1 osobu ${VOUCHER_VALIDITY_TEXT} a dá se použít jen jednou.`,
     "",
+    NO_REPLY_TEXT,
+    "",
+    "Krásné Vánoce a ať se brzy vidíme!",
     "Lukáš a Pavel, Cyklohomeless",
   ].join("\n");
   const attachments = pdfs.map((f) => ({

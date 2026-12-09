@@ -1,3 +1,4 @@
+import { VOUCHER_BACKGROUND } from "@/lib/poukaz/voucherAssets";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFPage, PDFString, rgb, setCharacterSpacing, type RGB } from "pdf-lib";
 import { SITE_URL, VOUCHER_VALIDITY_TEXT } from "@/config/poukaz";
@@ -17,7 +18,7 @@ export type VoucherAssets = {
 };
 
 export const VOUCHER_ASSET_PATHS = {
-  background: "/poukaz/podklad.jpg",
+  background: VOUCHER_BACKGROUND,
   regular: "/fonts/Barlow-Regular.ttf",
   semibold: "/fonts/Barlow-SemiBold.ttf",
   condensedBold: "/fonts/BarlowCondensed-Bold.ttf",

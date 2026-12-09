@@ -12,7 +12,7 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply cyklohomeless-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply cyklohomeless-db --remote",
-    "voucher:art": "node scripts/generate-voucher-art.mjs && node scripts/render-voucher-png.mjs"
+    "voucher:art": "node scripts/render-voucher-png.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
