@@ -32,8 +32,11 @@ export const ORDER_EXPIRY_DAYS = 7;
 /** Max. počet poukazů v jedné objednávce. */
 export const MAX_VOUCHERS = 10;
 /** Max. délka věnování (znaků). */
-/** Věnování se musí vejít do 4 řádků poukazu (Barlow 25, šířka 452) – 115 znaků se vejde i psáno verzálkami. */
-export const DEDICATION_MAX = 115;
+/**
+ * Věnování: běžný text o 150 znacích zabere na poukazu 4 řádky (Barlow 25, šířka 452),
+ * verzálky nebo široká písmena 5 řádků – i ty se vejdou nad QR kód (voucherTextLayout).
+ */
+export const DEDICATION_MAX = 150;
 /** Max. délka jména (kupující i obdarovaný). */
 export const NAME_MAX = 60;
 

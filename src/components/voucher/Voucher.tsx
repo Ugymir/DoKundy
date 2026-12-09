@@ -1,8 +1,7 @@
 import { VOUCHER_BACKGROUND } from "@/lib/poukaz/voucherAssets";
 import Image from "next/image";
-import { VOUCHER_VALIDITY_TEXT } from "@/config/poukaz";
 import { qrMatrix, qrSvgPath } from "@/lib/poukaz/qr";
-import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, baselineOffset, nameFontSize } from "@/lib/poukaz/voucherLayout";
+import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, baselineOffset, voucherTextLayout } from "@/lib/poukaz/voucherLayout";
 
 /** Délka v jednotkách poukazu → šířka kontejneru (poukaz se škáluje jako obrázek). */
 const u = (n: number) => `${((n / VOUCHER_W) * 100).toFixed(3)}cqw`;
@@ -53,18 +52,7 @@ type Props = {
  */
 export default function Voucher({ recipient, code, dedication, qrValue, sample, priority, sizes = "(max-width: 768px) 100vw, 720px", className = "" }: Props) {
   const m = qrMatrix(qrValue, "M");
-  const nameSize = nameFontSize(recipient);
-  // Svislé rozestupy přepočtené z baseline (voucherLayout) na CSS okraje bloků.
-  const nameLh = nameSize + L.name.lineGap;
-  const nameOff = baselineOffset(nameSize, nameLh);
-  const nameTop = L.name.y - nameOff;
-  const dedOff = baselineOffset(L.dedication.size, L.dedication.line);
-  const aOff = baselineOffset(L.admission.size, L.admission.line);
-  const vOff = baselineOffset(L.validity.size, L.validity.line);
-  const dedGap = nameOff - nameLh + L.dedication.gap - dedOff;
-  const [prevOff, prevLh] = dedication ? [dedOff, L.dedication.line] : [nameOff, nameLh];
-  const admissionGap = prevOff - prevLh + L.admission.gap - aOff;
-  const validityGap = aOff - L.admission.line + L.validity.gap - vOff;
+  const t = voucherTextLayout(recipient, dedication);
   return (
     <div
       className={`voucher relative w-full overflow-hidden rounded-[5.81cqw] shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] ring-1 ring-black/10 ${className}`}
@@ -90,40 +78,21 @@ export default function Voucher({ recipient, code, dedication, qrValue, sample, 
         Pro
       </Line>
 
-      {/* Jméno → věnování → „Vstup na…“ → platnost: plynulé pořadí, „Vstup na…“ nejvýš na admission.y */}
-      <div className="absolute" style={{ left: pct(L.x, VOUCHER_W), top: pct(nameTop, VOUCHER_H), width: pct(L.right - L.x, VOUCHER_W) }}>
-        <div style={{ minHeight: u(L.admission.y - aOff - admissionGap - nameTop) }}>
-          <p
-            className="font-display font-bold line-clamp-2"
-            style={{ fontSize: u(nameSize), lineHeight: nameLh / nameSize, color: VOUCHER_COLORS.accent, overflowWrap: "anywhere" }}
-          >
-            {recipient}
-          </p>
-          {dedication ? (
-            <p
-              style={{
-                display: "-webkit-box",
-                WebkitBoxOrient: "vertical",
-                WebkitLineClamp: L.dedication.maxLines,
-                overflow: "hidden",
-                fontSize: u(L.dedication.size),
-                lineHeight: L.dedication.line / L.dedication.size,
-                marginTop: u(dedGap),
-                color: VOUCHER_COLORS.dedication,
-                overflowWrap: "anywhere",
-              }}
-            >
-              „{dedication}“
-            </p>
-          ) : null}
-        </div>
-        <p className="font-semibold" style={{ fontSize: u(L.admission.size), lineHeight: L.admission.line / L.admission.size, marginTop: u(admissionGap), color: VOUCHER_COLORS.ink }}>
-          Vstup na cestovatelskou přednášku Cyklohomeless pro 1 osobu
-        </p>
-        <p style={{ fontSize: u(L.validity.size), lineHeight: L.validity.line / L.validity.size, marginTop: u(validityGap), color: VOUCHER_COLORS.ink }}>
-          Platnost: {VOUCHER_VALIDITY_TEXT}
-        </p>
-      </div>
+      {/* Jméno, věnování, „Vstup na…“, platnost – řádky ze společného rozložení (stejně jako PDF) */}
+      {(
+        [
+          [t.name, "font-display font-bold", VOUCHER_COLORS.accent],
+          [t.dedication, "", VOUCHER_COLORS.dedication],
+          [t.admission, "font-semibold", VOUCHER_COLORS.ink],
+          [t.validity, "", VOUCHER_COLORS.ink],
+        ] as const
+      ).map(([block, cls, color], bi) =>
+        block?.lines.map((ln, i) => (
+          <Line key={`${bi}-${i}`} baseline={block.baselines[i]} size={block.size} className={cls} style={{ color }}>
+            {ln}
+          </Line>
+        )),
+      )}
 
       {/* QR + kód */}
       <div

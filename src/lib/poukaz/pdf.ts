@@ -1,9 +1,9 @@
 import { VOUCHER_BACKGROUND } from "@/lib/poukaz/voucherAssets";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PDFFont, PDFPage, PDFString, rgb, setCharacterSpacing, type RGB } from "pdf-lib";
-import { SITE_URL, VOUCHER_VALIDITY_TEXT } from "@/config/poukaz";
+import { SITE_URL } from "@/config/poukaz";
 import { qrMatrix, qrSvgPath } from "./qr";
-import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, nameFontSize, voucherCheckUrl } from "./voucherLayout";
+import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, voucherCheckUrl, voucherTextLayout, type TextBlock } from "./voucherLayout";
 
 /** A5 na šířku v bodech PDF. */
 const PAGE_W = 595.28;
@@ -55,47 +55,6 @@ const COL = {
   white: rgb(1, 1, 1),
 };
 
-/** Rozdělí text na řádky dané šířky (v jednotkách poukazu). */
-function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
-  const lines: string[] = [];
-  // slovo širší než řádek (např. dlouhý odkaz) se rozdělí po znacích, aby nepřeteklo přes okraj
-  const words = text
-    .split(/\s+/)
-    .filter(Boolean)
-    .flatMap((w) => {
-      if (font.widthOfTextAtSize(w, size) <= maxWidth) return [w];
-      const parts: string[] = [];
-      let part = "";
-      for (const ch of w) {
-        if (part && font.widthOfTextAtSize(part + ch, size) > maxWidth) {
-          parts.push(part);
-          part = ch;
-        } else part += ch;
-      }
-      return part ? [...parts, part] : parts;
-    });
-  let line = "";
-  for (const w of words) {
-    const next = line ? `${line} ${w}` : w;
-    if (font.widthOfTextAtSize(next, size) <= maxWidth || !line) line = next;
-    else {
-      lines.push(line);
-      line = w;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-function clampLines(lines: string[], max: number, font: PDFFont, size: number, maxWidth: number): string[] {
-  if (lines.length <= max) return lines;
-  const out = lines.slice(0, max);
-  let last = out[max - 1];
-  while (last && font.widthOfTextAtSize(`${last}…`, size) > maxWidth) last = last.slice(0, -1);
-  out[max - 1] = `${last.trimEnd()}…`;
-  return out;
-}
-
 /** Text na pozici v jednotkách poukazu (y = účaří, osa dolů). */
 function text(
   page: PDFPage,
@@ -133,45 +92,18 @@ export async function renderVoucherPdf(data: VoucherData, assets: VoucherAssets)
   const page = doc.addPage([PAGE_W, PAGE_H]);
   page.drawImage(bg, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
 
-  const maxW = L.right - L.x;
   text(page, "CYKLOHOMELESS", { x: L.x, y: L.eyebrow.y, size: L.eyebrow.size, font: semibold, color: COL.primary, tracking: L.eyebrow.tracking });
   text(page, "DÁRKOVÝ POUKAZ", { x: L.x, y: L.title.y, size: L.title.size, font: cond, color: COL.ink });
   text(page, "PRO", { x: L.x, y: L.forLabel.y, size: L.forLabel.size, font: semibold, color: COL.primary, tracking: L.forLabel.tracking });
 
-  // jméno: velikost podle délky, nejvýš 2 řádky
-  const nameSize = nameFontSize(data.recipient);
-  const nameLines = clampLines(wrap(data.recipient, cond, nameSize, maxW), 2, cond, nameSize, maxW);
-  let y: number = L.name.y;
-  nameLines.forEach((ln, i) => {
-    if (i > 0) y += nameSize + L.name.lineGap;
-    text(page, ln, { x: L.x, y, size: nameSize, font: cond, color: COL.accent });
-  });
-
-  const dedication = data.dedication?.trim();
-  if (dedication) {
-    const d = L.dedication;
-    const lines = clampLines(wrap(`„${dedication}“`, regular, d.size, maxW), d.maxLines, regular, d.size, maxW);
-    y += d.gap;
-    lines.forEach((ln, i) => {
-      if (i > 0) y += d.line;
-      text(page, ln, { x: L.x, y, size: d.size, font: regular, color: COL.dedication });
-    });
-  }
-
-  // „Vstup na…“ pevně na admission.y (místo pro 4 řádky věnování), níž jen když se nad ním text nevejde
-  const a = L.admission;
-  y = Math.max(a.y, y + a.gap);
-  wrap("Vstup na cestovatelskou přednášku Cyklohomeless pro 1 osobu", semibold, a.size, maxW).forEach((ln, i) => {
-    if (i > 0) y += a.line;
-    text(page, ln, { x: L.x, y, size: a.size, font: semibold, color: COL.ink });
-  });
-
-  const v = L.validity;
-  y += v.gap;
-  wrap(`Platnost: ${VOUCHER_VALIDITY_TEXT}`, regular, v.size, maxW).forEach((ln, i) => {
-    if (i > 0) y += v.line;
-    text(page, ln, { x: L.x, y, size: v.size, font: regular, color: COL.ink });
-  });
+  // jméno, věnování, „Vstup na…“ a platnost – řádky a pozice ze společného rozložení (stejně jako web)
+  const t = voucherTextLayout(data.recipient, data.dedication);
+  const draw = (block: TextBlock | null, font: PDFFont, color: RGB) =>
+    block?.lines.forEach((ln, i) => text(page, ln, { x: L.x, y: block.baselines[i], size: block.size, font, color }));
+  draw(t.name, cond, COL.accent);
+  draw(t.dedication, regular, COL.dedication);
+  draw(t.admission, semibold, COL.ink);
+  draw(t.validity, regular, COL.ink);
 
   // QR na bílém čtverci (kontrola u vstupu)
   const q = L.qr;
