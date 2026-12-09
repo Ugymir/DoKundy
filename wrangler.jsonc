@@ -8,5 +8,35 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
-  }
+  },
+
+  // Dárkové poukazy: objednávky a poukazy.
+  // Vytvoření: npx wrangler d1 create cyklohomeless-db  → database_id vložit sem
+  // Migrace:   npx wrangler d1 migrations apply cyklohomeless-db --remote (lokálně --local)
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cyklohomeless-db",
+      "database_id": "c05a8e4a-978a-49da-8cf6-653677278fa1",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // E-maily přes Cloudflare Email Service. Doménu je potřeba jednou zapnout:
+  // npx wrangler email sending enable cyklohomeless.cz
+  // Lokálně (npm run preview) se e-maily neodesílají, jen se uloží do souborů.
+  "send_email": [{ "name": "EMAIL" }],
+
+  // Ochrana proti zahlcení: objednávky a přihlášení do adminu, max. 5 za minutu z jedné IP.
+  "ratelimits": [
+    { "name": "ORDER_LIMIT", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LOGIN_LIMIT", "namespace_id": "2002", "simple": { "limit": 5, "period": 60 } }
+  ],
+
+  // Secrets (nastavují se přes `npx wrangler secret put …`, v kódu nejsou):
+  //   ADMIN_PASSWORD  – heslo do /admin
+  //   SESSION_SECRET  – náhodný řetězec pro podpis přihlašovací cookie
+  // Lokálně je dej do souboru .dev.vars (je v .gitignore).
+
+  "observability": { "enabled": true }
 }

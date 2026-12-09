@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import TripsExperience from "@/components/TripsExperience";
+import GiftVoucherCta from "@/components/GiftVoucherCta";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -140,7 +141,7 @@ export default function Home() {
       </section>
 
       {/* ---------- Přednášky teaser ---------- */}
-      <section className="border-t border-line/30 bg-surface/40">
+      <section id="prednasky" className="scroll-mt-16 border-t border-line/30 bg-surface/40">
         <div className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6 lg:py-24">
           <h2 className="font-display text-4xl font-bold uppercase sm:text-5xl">
             Přijďte si to poslechnout
@@ -159,6 +160,7 @@ export default function Home() {
               <path d="M5 12h14m-6-6 6 6-6 6" />
             </svg>
           </Link>
+          <GiftVoucherCta id="poukaz" className="mx-auto mt-14 max-w-6xl text-left lg:mt-16" />
         </div>
       </section>
     </>

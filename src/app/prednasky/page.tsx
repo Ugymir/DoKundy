@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PrednaskyTable from "@/components/PrednaskyTable";
+import GiftVoucherCta from "@/components/GiftVoucherCta";
 
 export const metadata: Metadata = {
   title: "Přednášky",
@@ -21,6 +22,7 @@ export default function PrednaskyPage() {
       <div className="mt-10">
         <PrednaskyTable />
       </div>
+      <GiftVoucherCta id="poukaz" className="mt-12" />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import PromoSnackbar from "@/components/PromoSnackbar";
 import "./globals.css";
 
 // display: "optional" = žádný záblesk fontu při prvním načtení (viz fix.txt).
@@ -66,6 +67,7 @@ export default function RootLayout({
         <Nav />
         <main id="obsah">{children}</main>
         <Footer />
+        <PromoSnackbar />
       </body>
     </html>
   );

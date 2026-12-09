@@ -34,9 +34,26 @@ export default function Footer() {
         </nav>
       </div>
       <div className="border-t border-line/30">
-        <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-muted sm:px-6">
-          © 2026 · Cyklohomeless · Léto co léto, kilometr po kilometru.
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>© 2026 · Cyklohomeless · Léto co léto, kilometr po kilometru.</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1">
+            <li>
+              <SmartLink href="/poukaz" className="transition-colors duration-200 hover:text-ink">
+                Dárkový poukaz
+              </SmartLink>
+            </li>
+            <li>
+              <SmartLink href="/obchodni-podminky-poukazy" className="transition-colors duration-200 hover:text-ink">
+                Obchodní podmínky
+              </SmartLink>
+            </li>
+            <li>
+              <SmartLink href="/ochrana-osobnich-udaju" className="transition-colors duration-200 hover:text-ink">
+                Ochrana osobních údajů
+              </SmartLink>
+            </li>
+          </ul>
+        </div>
       </div>
     </footer>
   );

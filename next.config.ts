@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   images: {
@@ -10,3 +11,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Bindingy z wrangler.jsonc (D1, e-mail, rate limit) i v `next dev`.
+initOpenNextCloudflareForDev();
