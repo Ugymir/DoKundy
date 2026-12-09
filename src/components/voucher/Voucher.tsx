@@ -2,11 +2,37 @@ import { VOUCHER_BACKGROUND } from "@/lib/poukaz/voucherAssets";
 import Image from "next/image";
 import { VOUCHER_VALIDITY_TEXT } from "@/config/poukaz";
 import { qrMatrix, qrSvgPath } from "@/lib/poukaz/qr";
-import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, nameFontSize } from "@/lib/poukaz/voucherLayout";
+import { L, VOUCHER_COLORS, VOUCHER_H, VOUCHER_W, baselineOffset, nameFontSize } from "@/lib/poukaz/voucherLayout";
 
 /** Délka v jednotkách poukazu → šířka kontejneru (poukaz se škáluje jako obrázek). */
 const u = (n: number) => `${((n / VOUCHER_W) * 100).toFixed(3)}cqw`;
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+
+/** Jeden řádek textu umístěný podle baseline (jednotky poukazu), výška řádku 1,2 em. */
+function Line({
+  x = L.x,
+  baseline,
+  size,
+  className = "",
+  style,
+  children,
+}: {
+  x?: number;
+  baseline: number;
+  size: number;
+  className?: string;
+  style?: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  return (
+    <p
+      className={`absolute whitespace-nowrap ${className}`}
+      style={{ left: pct(x, VOUCHER_W), top: pct(baseline - baselineOffset(size, size * 1.2), VOUCHER_H), fontSize: u(size), lineHeight: 1.2, ...style }}
+    >
+      {children}
+    </p>
+  );
+}
 
 type Props = {
   recipient: string;
@@ -28,6 +54,17 @@ type Props = {
 export default function Voucher({ recipient, code, dedication, qrValue, sample, priority, sizes = "(max-width: 768px) 100vw, 720px", className = "" }: Props) {
   const m = qrMatrix(qrValue, "M");
   const nameSize = nameFontSize(recipient);
+  // Svislé rozestupy přepočtené z baseline (voucherLayout) na CSS okraje bloků.
+  const nameLh = nameSize + L.name.lineGap;
+  const nameOff = baselineOffset(nameSize, nameLh);
+  const nameTop = L.name.y - nameOff;
+  const dedOff = baselineOffset(L.dedication.size, L.dedication.line);
+  const aOff = baselineOffset(L.admission.size, L.admission.line);
+  const vOff = baselineOffset(L.validity.size, L.validity.line);
+  const dedGap = nameOff - nameLh + L.dedication.gap - dedOff;
+  const [prevOff, prevLh] = dedication ? [dedOff, L.dedication.line] : [nameOff, nameLh];
+  const admissionGap = prevOff - prevLh + L.admission.gap - aOff;
+  const validityGap = aOff - L.admission.line + L.validity.gap - vOff;
   return (
     <div
       className={`voucher relative w-full overflow-hidden rounded-[5.81cqw] shadow-[0_24px_60px_-24px_rgb(0_0_0/0.7)] ring-1 ring-black/10 ${className}`}
@@ -42,34 +79,48 @@ export default function Voucher({ recipient, code, dedication, qrValue, sample, 
         className="pointer-events-none select-none object-cover"
       />
 
-      <div
-        className="absolute flex flex-col"
-        style={{ left: pct(L.x, VOUCHER_W), top: pct(L.eyebrow.y - 15, VOUCHER_H), width: pct(L.right - L.x, VOUCHER_W) }}
-      >
-        <p className="font-semibold uppercase" style={{ fontSize: u(L.eyebrow.size), letterSpacing: u(L.eyebrow.tracking), color: VOUCHER_COLORS.primary, lineHeight: 1.2 }}>
-          Cyklohomeless
-        </p>
-        <p className="font-display font-bold uppercase" style={{ fontSize: u(L.title.size), lineHeight: 1, marginTop: u(12), color: VOUCHER_COLORS.ink }}>
-          Dárkový poukaz
-        </p>
-        <p className="font-semibold uppercase" style={{ fontSize: u(L.forLabel.size), letterSpacing: u(L.forLabel.tracking), marginTop: u(26), color: VOUCHER_COLORS.muted }}>
-          Pro
-        </p>
-        <p
-          className="font-display font-bold line-clamp-2"
-          style={{ fontSize: u(nameSize), lineHeight: 1.06, marginTop: u(2), color: VOUCHER_COLORS.accent, overflowWrap: "anywhere" }}
-        >
-          {recipient}
-        </p>
-        {dedication ? (
-          <p className="line-clamp-3" style={{ fontSize: u(L.dedication.size), lineHeight: L.dedication.line / L.dedication.size, marginTop: u(14), color: VOUCHER_COLORS.muted, overflowWrap: "anywhere" }}>
-            „{dedication}“
+      {/* Hlavička – jednotlivé řádky na baseline z voucherLayout (stejně jako PDF) */}
+      <Line baseline={L.eyebrow.y} size={L.eyebrow.size} className="font-semibold uppercase" style={{ letterSpacing: u(L.eyebrow.tracking), color: VOUCHER_COLORS.primary }}>
+        Cyklohomeless
+      </Line>
+      <Line baseline={L.title.y} size={L.title.size} className="font-display font-bold uppercase" style={{ color: VOUCHER_COLORS.ink }}>
+        Dárkový poukaz
+      </Line>
+      <Line baseline={L.forLabel.y} size={L.forLabel.size} className="font-semibold uppercase" style={{ letterSpacing: u(L.forLabel.tracking), color: VOUCHER_COLORS.primary }}>
+        Pro
+      </Line>
+
+      {/* Jméno → věnování → „Vstup na…“ → platnost: plynulé pořadí, „Vstup na…“ nejvýš na admission.y */}
+      <div className="absolute" style={{ left: pct(L.x, VOUCHER_W), top: pct(nameTop, VOUCHER_H), width: pct(L.right - L.x, VOUCHER_W) }}>
+        <div style={{ minHeight: u(L.admission.y - aOff - admissionGap - nameTop) }}>
+          <p
+            className="font-display font-bold line-clamp-2"
+            style={{ fontSize: u(nameSize), lineHeight: nameLh / nameSize, color: VOUCHER_COLORS.accent, overflowWrap: "anywhere" }}
+          >
+            {recipient}
           </p>
-        ) : null}
-        <p className="font-semibold" style={{ fontSize: u(L.admission.size), lineHeight: L.admission.line / L.admission.size, marginTop: u(dedication ? 22 : 30), color: VOUCHER_COLORS.ink }}>
+          {dedication ? (
+            <p
+              style={{
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: L.dedication.maxLines,
+                overflow: "hidden",
+                fontSize: u(L.dedication.size),
+                lineHeight: L.dedication.line / L.dedication.size,
+                marginTop: u(dedGap),
+                color: VOUCHER_COLORS.dedication,
+                overflowWrap: "anywhere",
+              }}
+            >
+              „{dedication}“
+            </p>
+          ) : null}
+        </div>
+        <p className="font-semibold" style={{ fontSize: u(L.admission.size), lineHeight: L.admission.line / L.admission.size, marginTop: u(admissionGap), color: VOUCHER_COLORS.ink }}>
           Vstup na cestovatelskou přednášku Cyklohomeless pro 1 osobu
         </p>
-        <p style={{ fontSize: u(L.validity.size), lineHeight: L.validity.line / L.validity.size, marginTop: u(6), color: VOUCHER_COLORS.muted }}>
+        <p style={{ fontSize: u(L.validity.size), lineHeight: L.validity.line / L.validity.size, marginTop: u(validityGap), color: VOUCHER_COLORS.ink }}>
           Platnost: {VOUCHER_VALIDITY_TEXT}
         </p>
       </div>
@@ -83,23 +134,23 @@ export default function Voucher({ recipient, code, dedication, qrValue, sample, 
           <path d={qrSvgPath(m)} fill={VOUCHER_COLORS.dark} />
         </svg>
       </div>
-      <div className="absolute" style={{ left: pct(L.code.x, VOUCHER_W), top: pct(L.code.labelY - 13, VOUCHER_H) }}>
-        <p className="font-semibold uppercase" style={{ fontSize: u(L.code.labelSize), letterSpacing: u(2.4), color: VOUCHER_COLORS.muted, lineHeight: 1.2 }}>
-          Kód poukazu
-        </p>
-        <p className="font-display font-bold" style={{ fontSize: u(L.code.size), letterSpacing: u(L.code.tracking), lineHeight: 1.1, color: VOUCHER_COLORS.ink }}>
-          {code}
-        </p>
-        <p style={{ fontSize: u(L.link.labelSize), marginTop: u(10), lineHeight: 1.3, color: VOUCHER_COLORS.muted }}>Termíny přednášek</p>
-        <p className="font-semibold" style={{ fontSize: u(L.link.size), lineHeight: 1.3, color: VOUCHER_COLORS.primary }}>
-          cyklohomeless.cz/prednasky
-        </p>
-      </div>
+      <Line x={L.code.x} baseline={L.code.labelY} size={L.code.labelSize} className="font-semibold uppercase" style={{ letterSpacing: u(2.4), color: VOUCHER_COLORS.primary }}>
+        Kód poukazu
+      </Line>
+      <Line x={L.code.x} baseline={L.code.y} size={L.code.size} className="font-display font-bold" style={{ letterSpacing: u(L.code.tracking), color: VOUCHER_COLORS.ink }}>
+        {code}
+      </Line>
+      <Line x={L.link.x} baseline={L.link.labelY} size={L.link.labelSize} style={{ color: VOUCHER_COLORS.muted }}>
+        Termíny přednášek
+      </Line>
+      <Line x={L.link.x} baseline={L.link.y} size={L.link.size} className="font-semibold" style={{ color: VOUCHER_COLORS.primary }}>
+        cyklohomeless.cz/prednasky
+      </Line>
 
       {sample ? (
         <span
-          className="absolute rounded-full bg-accent font-semibold uppercase text-accent-ink"
-          style={{ right: u(46), top: u(198), fontSize: u(14), letterSpacing: u(2), padding: `${u(6)} ${u(14)}` }}
+          className="absolute flex items-center justify-center rounded-full bg-accent font-semibold uppercase text-accent-ink"
+          style={{ left: pct(939.5, VOUCHER_W), top: pct(640, VOUCHER_H), width: u(92), height: u(33.5), fontSize: u(14), letterSpacing: u(2), paddingLeft: u(2) }}
         >
           Ukázka
         </span>

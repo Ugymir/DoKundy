@@ -16,10 +16,10 @@ Nezaplacené objednávky starší než 7 dní se v adminu ukazují jako **Propad
 | DB schéma | `migrations/0001_poukazy.sql` |
 | Logika (IBAN, SPAYD, QR, PDF, e-maily, DB) | `src/lib/poukaz/` |
 | Snackbar / blok pod přednáškami / poukaz | `src/components/PromoSnackbar.tsx`, `GiftVoucherCta.tsx`, `voucher/Voucher.tsx` |
-| Grafika a podklad poukazu | `assets/poukaz/poster.webp` → `scripts/render-voucher-png.mjs` → `public/poukaz/` |
+| Grafika a podklad poukazu | `assets/poukaz/predloha.png` → `scripts/render-voucher-png.mjs` → `public/poukaz/` |
 
 ### Grafika poukazu
-Grafika vychází z `assets/poukaz/poster.webp`, snímku celého poukazu s malovanou ilustrací. Skript `node scripts/render-voucher-png.mjs` (`npm run voucher:art`) z něj vyřízne poukaz, rohy nechá bílé a pravou textovou část vybílí. Výsledkem jsou soubory `public/poukaz/podklad-<otisk>.jpg` (web + PDF) a `og-<otisk>.png`. Jejich názvy zapíše skript do `src/lib/poukaz/voucherAssets.ts`. Otisk v názvu zajišťuje, že nová grafika má vždy novou adresu a Cloudflare ani prohlížeč neukážou starou verzi z cache (zmenšené obrázky se cachují 4 h). Jméno, věnování, kód a QR se pak kreslí živě přes podklad (`voucherLayout.ts`). Při novém posteru stačí ho nahradit a případně upravit `CROP` ve skriptu.
+Grafika vychází z `assets/poukaz/predloha.png`, snímku celého poukazu s malovanou ilustrací. Skript `node scripts/render-voucher-png.mjs` (`npm run voucher:art`) z něj vyřízne poukaz, rohy nechá bílé a pravou textovou část vybílí. Výsledkem jsou soubory `public/poukaz/podklad-<otisk>.jpg` (web + PDF) a `og-<otisk>.png`. Jejich názvy zapíše skript do `src/lib/poukaz/voucherAssets.ts`. Otisk v názvu zajišťuje, že nová grafika má vždy novou adresu a Cloudflare ani prohlížeč neukážou starou verzi z cache (zmenšené obrázky se cachují 4 h). Jméno, věnování, kód a QR se pak kreslí živě přes podklad. Pozice, velikosti písma a barvy jsou změřené z předlohy a uložené v `src/lib/poukaz/voucherLayout.ts` (společné pro web i PDF). Věnování má nejvýš 4 řádky, proto je blok „Vstup na…“ o něco níž než v předloze. Při nové předloze ji stačí nahradit, případně upravit `CROP` ve skriptu a hodnoty ve `voucherLayout.ts`.
 
 Každý poukaz má vlastní věnování (`vouchers.dedication`, migrace 0002). Kontaktní e-mail a notifikace: `cyklohomeless@gmail.com` (`SELLER.email`, `ADMIN_NOTIFY_EMAIL`). Odesílatel zůstává `poukazy@cyklohomeless.cz`, adresa z Gmailu jako odesílatel nejde.
 

@@ -48,6 +48,7 @@ function hex(c: string): RGB {
 const COL = {
   ink: hex(VOUCHER_COLORS.ink),
   muted: hex(VOUCHER_COLORS.muted),
+  dedication: hex(VOUCHER_COLORS.dedication),
   primary: hex(VOUCHER_COLORS.primary),
   accent: hex(VOUCHER_COLORS.accent),
   dark: hex(VOUCHER_COLORS.dark),
@@ -56,8 +57,23 @@ const COL = {
 
 /** Rozdělí text na řádky dané šířky (v jednotkách poukazu). */
 function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
+  // slovo širší než řádek (např. dlouhý odkaz) se rozdělí po znacích, aby nepřeteklo přes okraj
+  const words = text
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((w) => {
+      if (font.widthOfTextAtSize(w, size) <= maxWidth) return [w];
+      const parts: string[] = [];
+      let part = "";
+      for (const ch of w) {
+        if (part && font.widthOfTextAtSize(part + ch, size) > maxWidth) {
+          parts.push(part);
+          part = ch;
+        } else part += ch;
+      }
+      return part ? [...parts, part] : parts;
+    });
   let line = "";
   for (const w of words) {
     const next = line ? `${line} ${w}` : w;
@@ -120,12 +136,12 @@ export async function renderVoucherPdf(data: VoucherData, assets: VoucherAssets)
   const maxW = L.right - L.x;
   text(page, "CYKLOHOMELESS", { x: L.x, y: L.eyebrow.y, size: L.eyebrow.size, font: semibold, color: COL.primary, tracking: L.eyebrow.tracking });
   text(page, "DÁRKOVÝ POUKAZ", { x: L.x, y: L.title.y, size: L.title.size, font: cond, color: COL.ink });
-  text(page, "PRO", { x: L.x, y: L.forLabel.y, size: L.forLabel.size, font: semibold, color: COL.muted, tracking: L.forLabel.tracking });
+  text(page, "PRO", { x: L.x, y: L.forLabel.y, size: L.forLabel.size, font: semibold, color: COL.primary, tracking: L.forLabel.tracking });
 
   // jméno: velikost podle délky, nejvýš 2 řádky
   const nameSize = nameFontSize(data.recipient);
   const nameLines = clampLines(wrap(data.recipient, cond, nameSize, maxW), 2, cond, nameSize, maxW);
-  let y = L.name.y;
+  let y: number = L.name.y;
   nameLines.forEach((ln, i) => {
     if (i > 0) y += nameSize + L.name.lineGap;
     text(page, ln, { x: L.x, y, size: nameSize, font: cond, color: COL.accent });
@@ -138,22 +154,23 @@ export async function renderVoucherPdf(data: VoucherData, assets: VoucherAssets)
     y += d.gap;
     lines.forEach((ln, i) => {
       if (i > 0) y += d.line;
-      text(page, ln, { x: L.x, y, size: d.size, font: regular, color: COL.muted });
+      text(page, ln, { x: L.x, y, size: d.size, font: regular, color: COL.dedication });
     });
   }
 
+  // „Vstup na…“ pevně na admission.y (místo pro 4 řádky věnování), níž jen když se nad ním text nevejde
   const a = L.admission;
-  y += a.gap + (dedication ? 6 : 14);
+  y = Math.max(a.y, y + a.gap);
   wrap("Vstup na cestovatelskou přednášku Cyklohomeless pro 1 osobu", semibold, a.size, maxW).forEach((ln, i) => {
     if (i > 0) y += a.line;
     text(page, ln, { x: L.x, y, size: a.size, font: semibold, color: COL.ink });
   });
 
   const v = L.validity;
-  y += v.gap + v.line - 4;
+  y += v.gap;
   wrap(`Platnost: ${VOUCHER_VALIDITY_TEXT}`, regular, v.size, maxW).forEach((ln, i) => {
     if (i > 0) y += v.line;
-    text(page, ln, { x: L.x, y, size: v.size, font: regular, color: COL.muted });
+    text(page, ln, { x: L.x, y, size: v.size, font: regular, color: COL.ink });
   });
 
   // QR na bílém čtverci (kontrola u vstupu)
@@ -175,7 +192,7 @@ export async function renderVoucherPdf(data: VoucherData, assets: VoucherAssets)
   });
 
   const c = L.code;
-  text(page, "KÓD POUKAZU", { x: c.x, y: c.labelY, size: c.labelSize, font: semibold, color: COL.muted, tracking: 2.4 });
+  text(page, "KÓD POUKAZU", { x: c.x, y: c.labelY, size: c.labelSize, font: semibold, color: COL.primary, tracking: 2.4 });
   text(page, data.code, { x: c.x, y: c.y, size: c.size, font: cond, color: COL.ink, tracking: c.tracking });
 
   const l = L.link;

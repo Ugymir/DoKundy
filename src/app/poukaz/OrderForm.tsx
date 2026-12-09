@@ -215,7 +215,7 @@ export default function OrderForm() {
                 </div>
                 <textarea
                   id={did}
-                  rows={2}
+                  rows={3}
                   maxLength={DEDICATION_MAX}
                   placeholder="Např. Ať tě to taky chytne. Veselé Vánoce!"
                   value={r.dedication}

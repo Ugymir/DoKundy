@@ -13,6 +13,13 @@ export const REGULAR_PRICE_CZK = 100;
 export const CHRISTMAS_PROMO_END = "2026-12-24T23:59:59+01:00";
 /** Konec prodeje poukazů (formulář i API). Standardně stejný jako konec akce. */
 export const SALES_END = CHRISTMAS_PROMO_END;
+/** Poslední den prodeje pro texty, např. „24. 12. 2026“. */
+export const SALES_END_TEXT = new Intl.DateTimeFormat("cs-CZ", {
+  timeZone: "Europe/Prague",
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+}).format(new Date(SALES_END));
 /** Do kdy objednávku zaplatit, aby poukaz stihl Vánoce (jen text na webu). */
 export const CHRISTMAS_DELIVERY_NOTE = "Doručení do Vánoc garantujeme u objednávek zaplacených do 21. 12.";
 
@@ -25,7 +32,8 @@ export const ORDER_EXPIRY_DAYS = 7;
 /** Max. počet poukazů v jedné objednávce. */
 export const MAX_VOUCHERS = 10;
 /** Max. délka věnování (znaků). */
-export const DEDICATION_MAX = 150;
+/** Věnování se musí vejít do 4 řádků poukazu (Barlow 25, šířka 452) – 115 znaků se vejde i psáno verzálkami. */
+export const DEDICATION_MAX = 115;
 /** Max. délka jména (kupující i obdarovaný). */
 export const NAME_MAX = 60;
 
@@ -57,7 +65,7 @@ export const SELLER = {
 
 /** Vzorové jméno pro ukázku poukazu. */
 export const SAMPLE_RECIPIENT = "Jana Nováková";
-export const SAMPLE_DEDICATION = "Ať tě to taky chytne. Veselé Vánoce!";
+export const SAMPLE_DEDICATION = "Užij si přednášku. Veselé Vánoce!";
 export const SAMPLE_CODE = "CH-7K3M-Q9";
 
 export function promoActive(now: Date = new Date()): boolean {

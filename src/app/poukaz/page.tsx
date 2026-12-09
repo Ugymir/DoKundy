@@ -8,6 +8,7 @@ import {
   REGULAR_PRICE_CZK,
   SAMPLE_CODE,
   SAMPLE_DEDICATION,
+  SALES_END_TEXT,
   SAMPLE_RECIPIENT,
   VOUCHER_PRICE_CZK,
   VOUCHER_VALIDITY_TEXT,
@@ -70,6 +71,11 @@ export default async function PoukazPage() {
             </span>
           </p>
           {open ? (
+            <p className="mt-2 font-medium text-ink">
+              Poukaz je možné pořídit do <strong className="text-accent">{SALES_END_TEXT}</strong>.
+            </p>
+          ) : null}
+          {open ? (
             <a
               href="#objednavka"
               className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-6 py-3.5 font-semibold text-accent-ink transition-colors duration-200 hover:bg-accent/85 lg:hidden"
@@ -130,7 +136,8 @@ export default async function PoukazPage() {
 
           <div className="mt-10 rounded-xl border border-line bg-surface p-5 text-sm text-muted">
             <p>
-              <strong className="text-ink">{CHRISTMAS_DELIVERY_NOTE}</strong> Nezaplacená objednávka po {ORDER_EXPIRY_DAYS} dnech propadá.
+              Poukazy prodáváme do {SALES_END_TEXT}. <strong className="text-ink">{CHRISTMAS_DELIVERY_NOTE}</strong> Nezaplacená
+              objednávka po {ORDER_EXPIRY_DAYS} dnech propadá.
             </p>
             <p className="mt-2">
               Když se přednáška ve vašem městě nakonec nekoná, poukaz platí na kteroukoli jinou. A když obdarovanému nebude vyhovovat žádný

@@ -3,26 +3,7 @@
 import SmartLink from "@/components/SmartLink";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { CHRISTMAS_PROMO_END, REGULAR_PRICE_CZK, VOUCHER_PRICE_CZK, promoActive } from "@/config/poukaz";
-
-/** Po zavření se lišta už neukáže (do konce akce). Klíč obsahuje konec akce → další akce ukáže znovu. */
-const STORAGE_KEY = `ch-promo-xmas:${CHRISTMAS_PROMO_END}`;
-
-function wasDismissed(): boolean {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false; // Safari v soukromém režimu, zakázané úložiště…
-  }
-}
-
-function rememberDismiss() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, "1");
-  } catch {
-    // nevadí – lišta se jen ukáže znovu při dalším načtení
-  }
-}
+import { REGULAR_PRICE_CZK, VOUCHER_PRICE_CZK, promoActive } from "@/config/poukaz";
 
 const noopSubscribe = () => () => {};
 
@@ -30,24 +11,23 @@ const noopSubscribe = () => () => {};
  * Lišta „Vánoční akce“ vpravo dole – převzato z bytep.cz (components/Aktuality.tsx):
  * stejná pozice, svislá linka vlevo, štítek nad textem, zavírací tlačítko 44 px,
  * animace toast-in / toast-out. Barvy a písmo podle cyklohomeless.
+ * Stejně jako na bytepu se zavření nikam neukládá: lišta zůstane zavřená při procházení webu
+ * v tomtéž okně, ale při novém otevření stránky (nové okno, obnovení) se ukáže znovu.
  */
 export default function PromoSnackbar() {
   const pathname = usePathname();
   const hidden = pathname.startsWith("/admin") || pathname.startsWith("/poukaz");
-  // Na serveru vždy „ne“, v prohlížeči podle data a localStorage → žádný hydration mismatch.
+  // Na serveru vždy „ne“, v prohlížeči podle data → žádný hydration mismatch.
   const eligible = useSyncExternalStore(
     noopSubscribe,
-    () => promoActive() && !wasDismissed(),
+    () => promoActive(),
     () => false,
   );
   const [state, setState] = useState<"shown" | "leaving" | "hidden">("shown");
 
   if (hidden || state === "hidden" || (!eligible && state !== "leaving")) return null;
 
-  const close = () => {
-    rememberDismiss();
-    setState("leaving");
-  };
+  const close = () => setState("leaving");
 
   return (
     <section

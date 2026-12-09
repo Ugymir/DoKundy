@@ -7,6 +7,8 @@ import { getTalk, talkDate, talkDateLong, talkTime, talks } from "@/data/talks";
 const TITLE = "Na kole nejen do Kundy";
 const SUBTITLE = "Zugspitze · Zadar · Benátky · Kunda";
 const SPEAKERS = "Lukáš Záruba & Pavel Prchal";
+const DESCRIPTION =
+  "Povíme vám, jak jsme s cyklistikou začínali, a hlavně odvyprávíme ty nejkvětnatější historky z našich cest – od Zugspitze přes Zadar a Benátky až do estonské Kundy.";
 
 export function generateStaticParams() {
   return talks.map((t) => ({ slug: t.slug }));
@@ -16,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/prednasky/[slug]"
   const talk = getTalk((await params).slug);
   if (!talk) return {};
   const title = `${TITLE} – ${talkDate(talk)}, ${talk.misto}`;
-  const description = `Cestovatelská přednáška Cyklohomeless ${talkDateLong(talk)} v ${talkTime(talk)}, ${talk.nazevMista}, ${talk.adresa}. ${SUBTITLE}. Vstupné ${talk.vstupneKc} Kč.`;
+  const description = `Cestovatelská přednáška Cyklohomeless ${talkDateLong(talk)} v ${talkTime(talk)}, ${talk.nazevMista}. ${DESCRIPTION}`;
   return {
     title,
     description,
@@ -40,7 +42,7 @@ export default async function TalkPage({ params }: PageProps<"/prednasky/[slug]"
     "@context": "https://schema.org",
     "@type": "Event",
     name: `${TITLE} – cestovatelská přednáška Cyklohomeless`,
-    description: SUBTITLE,
+    description: DESCRIPTION,
     startDate: talk.start,
     endDate: end.toISOString(),
     eventStatus: "https://schema.org/EventScheduled",
@@ -109,6 +111,7 @@ export default async function TalkPage({ params }: PageProps<"/prednasky/[slug]"
           <h1 className="mt-2 font-display text-5xl font-bold uppercase sm:text-6xl">{TITLE}</h1>
           <p className="mt-3 text-lg text-muted">{SUBTITLE}</p>
           <p className="mt-1 text-lg">{SPEAKERS}</p>
+          <p className="mt-5 max-w-[60ch] text-lg leading-relaxed">{DESCRIPTION}</p>
 
           <p className="mt-8 font-display text-4xl font-bold text-accent sm:text-5xl">
             {talkDate(talk)} <span className="text-muted">|</span> {talkTime(talk)}
