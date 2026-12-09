@@ -22,6 +22,9 @@ export default function PrednaskyPage() {
       <div className="mt-10">
         <PrednaskyTable />
       </div>
+      <p className="mt-4 max-w-[58ch] text-lg text-muted">
+        Další termíny zveřejníme brzy!
+      </p>
       <GiftVoucherCta id="poukaz" className="mt-12" />
     </section>
   );
